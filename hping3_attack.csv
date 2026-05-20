@@ -1,0 +1,3 @@
+src_ip,total_pkts,tcp_pkts,udp_pkts,other_pkts,unique_dports_count,syn_ratio,avg_pkt_size,duration_sec,bytes_per_sec,port_scan_score,small_syn_score,potential_flood,potential_scan,label
+192.168.1.10,10000,10000,0,0,1,1.0,60.0,4.643570,129210.9303833042249820719834,0.0001,166.66666666666666,1,0,attack
+192.168.1.1,10000,10000,0,0,10000,0.0,54.0,4.644447,116267.8786085835407315445736,1.0,0.0,0,1,attack

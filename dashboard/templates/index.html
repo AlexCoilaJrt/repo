@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Firewall Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .container { display: flex; flex-wrap: wrap; gap: 20px; }
+        .card { background: white; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); padding: 20px; margin-bottom: 20px; flex: 1; min-width: 300px; }
+        .full-width { flex: 100%; }
+        h2 { margin-top: 0; color: #333; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        canvas { max-height: 300px; width: 100% !important; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+        th { background-color: #f2f2f2; }
+        .block { color: red; font-weight: bold; }
+        .allow { color: green; font-weight: bold; }
+        .zona-gris { color: orange; font-weight: bold; }
+        .otros { color: gray; }
+        .mensaje { padding: 20px; background: #fff3cd; border-left: 5px solid #ffc107; }
+    </style>
+</head>
+<body>
+    <h1>🔥 Firewall IA - Panel de Control</h1>
+    {% if sin_datos %}
+        <div class="mensaje">
+            ⚠️ No hay eventos registrados en /var/log/ai_firewall.log. Ejecuta algunos ataques (nmap, hping3) y recarga la página.
+        </div>
+    {% else %}
+        <div class="container">
+            <div class="card">
+                <h2>📈 Tráfico en tiempo real (eventos por minuto)</h2>
+                <canvas id="timeChart"></canvas>
+            </div>
+            <div class="card">
+                <h2>🥧 Clasificación global</h2>
+                <canvas id="pieChart"></canvas>
+            </div>
+            <div class="card">
+                <h2>🔥 Top 10 IPs más hostiles (BLOCK)</h2>
+                <canvas id="barChart"></canvas>
+            </div>
+            <div class="card full-width">
+                <h2>📋 Eventos recientes</h2>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr><th>Timestamp</th><th>IP Origen</th><th>Clasificación</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for evento in eventos_recientes %}
+                            <tr>
+                                <td>{{ evento.timestamp }}</td>
+                                <td>{{ evento.ip }}</td>
+                                <td class="{% if evento.clasificacion == 'BLOCK' %}block{% elif evento.clasificacion == 'ALLOW' %}allow{% elif evento.clasificacion == 'ZONA GRIS' %}zona-gris{% else %}otros{% endif %}">
+                                    {{ evento.clasificacion }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Gráfico de series temporales
+            const minutos = {{ minutos | tojson }};
+            const allowData = {{ allow_counts | tojson }};
+            const blockData = {{ block_counts | tojson }};
+            new Chart(document.getElementById('timeChart'), {
+                type: 'line',
+                data: {
+                    labels: minutos,
+                    datasets: [
+                        { label: 'Tráfico normal (ALLOW)', data: allowData, borderColor: 'green', backgroundColor: 'rgba(0,255,0,0.1)', fill: true, tension: 0.3 },
+                        { label: 'Ataque (BLOCK)', data: blockData, borderColor: 'red', backgroundColor: 'rgba(255,0,0,0.1)', fill: true, tension: 0.3 }
+                    ]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'Eventos por minuto' } }, x: { title: { display: true, text: 'Tiempo' } } } }
+            });
+
+            // Gráfico de pastel
+            const pieLabels = {{ pie_labels | tojson }};
+            const pieValues = {{ pie_values | tojson }};
+            new Chart(document.getElementById('pieChart'), {
+                type: 'pie',
+                data: { labels: pieLabels, datasets: [{ data: pieValues, backgroundColor: ['#4caf50', '#f44336', '#ff9800', '#9e9e9e'] }] }
+            });
+
+            // Gráfico de barras (IPs hostiles)
+            const topIps = {{ top_ips | tojson }};
+            const topCounts = {{ top_counts | tojson }};
+            new Chart(document.getElementById('barChart'), {
+                type: 'bar',
+                data: { labels: topIps, datasets: [{ label: 'Número de alertas', data: topCounts, backgroundColor: '#f44336' }] },
+                options: { scales: { y: { beginAtZero: true } } }
+            });
+        </script>
+    {% endif %}
+</body>
+</html>
